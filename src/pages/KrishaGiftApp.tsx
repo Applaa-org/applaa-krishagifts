@@ -159,7 +159,7 @@ const KrishaGiftApp: React.FC = () => {
   return (
     <AppContext.Provider value={appContextValue}>
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-pink-50 to-rose-50">
-        <Header cartItemCount={cart.length} onSearch={handleSearch} />
+        <Header cartItemCount={cart.length} onSearch={handleSearch} currentUser={currentUser} />
         <main className="flex-grow container mx-auto px-4 py-8">
           <Outlet /> {/* This is where nested routes will render */}
         </main>

@@ -1,23 +1,40 @@
 import React from 'react';
-import { Link } from '@tanstack/react-router';
-import { Search, User, ShoppingCart, Crown } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Search, User, ShoppingCart, Crown, LogOut, Settings } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { categories } from '@/data/products'; // Assuming categories are defined here
+import { categories } from '@/data/products';
+import { getAuth, signOut, User as FirebaseUser } from 'firebase/auth';
+import { showSuccess, showError } from '@/utils/toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface HeaderProps {
   cartItemCount: number;
   onSearch: (query: string) => void;
+  currentUser: FirebaseUser | null;
 }
 
-export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch }) => {
+export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, currentUser }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
+  const navigate = useNavigate();
+  const auth = getAuth();
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSearch(searchQuery);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      showSuccess('Logged out successfully!');
+      navigate({ to: '/' });
+    } catch (error: any) {
+      console.error('Logout error:', error);
+      showError(error.message || 'Failed to log out.');
+    }
   };
 
   return (
@@ -61,10 +78,42 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch }) => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             </form>
 
-            <Button variant="ghost" size="icon" className="rounded-full hover:bg-pink-50">
-              <User className="w-5 h-5 text-gray-600 hover:text-pink-600" />
-              <span className="sr-only">User Profile</span>
-            </Button>
+            {/* User Profile/Login Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full hover:bg-pink-50">
+                  <User className="w-5 h-5 text-gray-600 hover:text-pink-600" />
+                  <span className="sr-only">User Profile</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {currentUser ? (
+                  <>
+                    <DropdownMenuLabel>
+                      {currentUser.email || 'My Account'}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate({ to: '/profile' })}>
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleLogout}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      <span>Log out</span>
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem onClick={() => navigate({ to: '/login' })}>
+                      Login
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate({ to: '/signup' })}>
+                      Sign Up
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Link to="/cart" className="relative">
               <Button variant="ghost" size="icon" className="rounded-full hover:bg-pink-50">

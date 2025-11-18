@@ -17,7 +17,7 @@ export const AdminPanel: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrlsInput, setImageUrlsInput] = useState(''); // Changed to input string
   const [category, setCategory] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -26,11 +26,19 @@ export const AdminPanel: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      const images = imageUrlsInput.split(',').map(url => url.trim()).filter(url => url !== '');
+
+      if (images.length === 0) {
+        showError('Please provide at least one image URL.');
+        setLoading(false);
+        return;
+      }
+
       const newProduct: Omit<Product, 'id' | 'rating' | 'reviews'> = {
         name,
         description,
         price: parseFloat(price),
-        imageUrl,
+        images, // Use the array of images
         category,
         isFeatured,
       };
@@ -46,7 +54,7 @@ export const AdminPanel: React.FC = () => {
       setName('');
       setDescription('');
       setPrice('');
-      setImageUrl('');
+      setImageUrlsInput('');
       setCategory('');
       setIsFeatured(false);
     } catch (err) {
@@ -99,13 +107,13 @@ export const AdminPanel: React.FC = () => {
           />
         </div>
         <div>
-          <Label htmlFor="imageUrl" className="text-gray-700">Image URL</Label>
+          <Label htmlFor="imageUrlsInput" className="text-gray-700">Image URLs (comma-separated)</Label>
           <Input
-            id="imageUrl"
-            type="url"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder="e.g., https://picsum.photos/600/400"
+            id="imageUrlsInput"
+            type="text"
+            value={imageUrlsInput}
+            onChange={(e) => setImageUrlsInput(e.target.value)}
+            placeholder="e.g., https://img1.com/a.jpg, https://img2.com/b.jpg"
             required
             className="mt-1 focus:border-pink-300 focus:ring-pink-300"
           />

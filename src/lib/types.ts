@@ -5,7 +5,7 @@ export type Product = {
   name: string;
   description: string;
   price: number;
-  imageUrl: string;
+  images: string[]; // Changed from imageUrl to images array
   category: string;
   rating: number;
   reviews: number;

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart: (product: Product) => void;
+  onAddToCart: (product: Product, quantity?: number) => void; // Updated to accept quantity
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }) => {
@@ -16,7 +16,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }
       <Link to="/product/$productId" params={{ productId: product.id }}>
         <div className="relative w-full h-48 overflow-hidden">
           <img
-            src={product.imageUrl}
+            src={product.images[0]} // Use the first image from the array
             alt={product.name}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
@@ -46,7 +46,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }
           </div>
         </div>
         <Button
-          onClick={() => onAddToCart(product)}
+          onClick={() => onAddToCart(product, 1)} // Pass default quantity 1
           className="w-full bg-pink-600 hover:bg-pink-700 text-white py-2 rounded-full shadow-md transition-all duration-300 transform hover:scale-105"
         >
           Add to Cart

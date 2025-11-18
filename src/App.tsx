@@ -23,7 +23,8 @@ import CategoryPage from './pages/CategoryPage';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
-import Profile from './pages/Profile'; // New import
+import Profile from './pages/Profile';
+import Checkout from './pages/Checkout'; // New import
 
 const queryClient = new QueryClient();
 
@@ -102,6 +103,13 @@ const profileRoute = createTanStackRoute({
   component: Profile,
 })
 
+// Checkout route
+const checkoutRoute = createTanStackRoute({
+  getParentRoute: () => rootRoute,
+  path: '/checkout',
+  component: Checkout,
+})
+
 // Create a 404 Not Found route
 const notFoundRoute = new NotFoundRoute({
   getParentRoute: () => rootRoute,
@@ -118,7 +126,8 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   signupRoute,
   forgotPasswordRoute,
-  profileRoute, // New route
+  profileRoute,
+  checkoutRoute, // New route
 ]);
 
 // Create router with proper TypeScript configuration

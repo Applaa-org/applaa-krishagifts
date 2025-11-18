@@ -1,13 +1,14 @@
 import React from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useApp } from './KrishaGiftApp';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Trash2 } from 'lucide-react';
-import { showSuccess } from '@/utils/toast';
+import { showSuccess, showError } from '@/utils/toast';
 
 const Cart: React.FC = () => {
-  const { cart, removeFromCart, updateCartQuantity } = useApp();
+  const { cart, removeFromCart, updateCartQuantity, currentUser } = useApp(); // Destructure currentUser
+  const navigate = useNavigate();
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -18,6 +19,19 @@ const Cart: React.FC = () => {
       showSuccess("Item quantity updated to 0, removed from cart.");
     } else {
       updateCartQuantity(productId, quantity);
+    }
+  };
+
+  const handleProceedToCheckout = () => {
+    if (!currentUser) {
+      showError('Please log in to proceed to checkout.');
+      navigate({ to: '/login' });
+    } else if (cart.length === 0) {
+      showError('Your cart is empty. Please add items before checking out.');
+      navigate({ to: '/' }); // Redirect to home or product list
+    }
+    else {
+      navigate({ to: '/checkout' });
     }
   };
 
@@ -94,7 +108,10 @@ const Cart: React.FC = () => {
       </div>
 
       <div className="mt-8 text-right">
-        <Button className="bg-pink-600 hover:bg-pink-700 text-white text-lg py-3 px-10 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+        <Button
+          onClick={handleProceedToCheckout}
+          className="bg-pink-600 hover:bg-pink-700 text-white text-lg py-3 px-10 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105"
+        >
           Proceed to Checkout
         </Button>
       </div>

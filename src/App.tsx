@@ -1,53 +1,97 @@
 import * as React from 'react'
-import { 
-  createRouter, 
-  RouterProvider, 
-  createRootRoute, 
-  createRoute as createTanStackRoute, 
-  Outlet 
+import {
+  createRouter,
+  RouterProvider,
+  createRootRoute,
+  createRoute as createTanStackRoute,
+  Outlet,
+  NotFoundRoute,
 } from '@tanstack/react-router'
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound"; // Import the NotFound page
+
+// Import pages and main app component
+import KrishaGiftApp from "./pages/KrishaGiftApp";
+import Home from "./pages/Home";
+import Admin from "./pages/Admin";
+import ProductDetail from "./pages/ProductDetail";
+import Cart from "./pages/Cart";
+import NotFound from "./pages/NotFound";
+import CategoryPage from './pages/CategoryPage'; // Will create this next
 
 const queryClient = new QueryClient();
 
-// Create root route
+// Create root route with KrishaGiftApp as the layout
 const rootRoute = createRootRoute({
   component: () => (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <Outlet />
+        <KrishaGiftApp>
+          <Outlet />
+        </KrishaGiftApp>
       </TooltipProvider>
     </QueryClientProvider>
   ),
 })
 
-// Create index route
+// Create index route (Home page)
 const indexRoute = createTanStackRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: Index,
+  component: Home,
 })
 
-// Create NotFound route
-const notFoundRoute = createTanStackRoute({
+// Create Admin route
+const adminRoute = createTanStackRoute({
   getParentRoute: () => rootRoute,
-  path: '*', // Catch-all route for 404
+  path: '/admin',
+  component: Admin,
+})
+
+// Create Product Detail route
+const productDetailRoute = createTanStackRoute({
+  getParentRoute: () => rootRoute,
+  path: '/product/$productId',
+  component: ProductDetail,
+})
+
+// Create Cart route
+const cartRoute = createTanStackRoute({
+  getParentRoute: () => rootRoute,
+  path: '/cart',
+  component: Cart,
+})
+
+// Create Category route
+const categoryRoute = createTanStackRoute({
+  getParentRoute: () => rootRoute,
+  path: '/category/$categoryId',
+  component: CategoryPage,
+})
+
+// Create a 404 Not Found route
+const notFoundRoute = new NotFoundRoute({
+  getParentRoute: () => rootRoute,
   component: NotFound,
 })
 
 // Create route tree
-const routeTree = rootRoute.addChildren([indexRoute, notFoundRoute]) // Add notFoundRoute here
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  adminRoute,
+  productDetailRoute,
+  cartRoute,
+  categoryRoute,
+]);
 
 // Create router with proper TypeScript configuration
-const router = createRouter({ 
+const router = createRouter({
   routeTree,
+  notFoundRoute, // Add the 404 route here
   defaultPreload: 'intent' as const,
   defaultPreloadStaleTime: 0,
 })

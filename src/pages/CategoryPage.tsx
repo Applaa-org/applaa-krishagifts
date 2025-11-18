@@ -3,6 +3,7 @@ import { useParams, Link } from '@tanstack/react-router';
 import { useApp } from './KrishaGiftApp';
 import { ProductGrid } from '@/components/ProductGrid';
 import { categories } from '@/data/products'; // Assuming categories are defined here
+import { Button } from '@/components/ui/button'; // Added missing import
 
 const CategoryPage: React.FC = () => {
   const { categoryId } = useParams({ from: '/category/$categoryId' });

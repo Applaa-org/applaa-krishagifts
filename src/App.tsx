@@ -19,7 +19,7 @@ import Admin from "./pages/Admin";
 import ProductDetail from "./pages/ProductDetail";
 import Cart from "./pages/Cart";
 import NotFound from "./pages/NotFound";
-import CategoryPage from './pages/CategoryPage'; // Will create this next
+import CategoryPage from './pages/CategoryPage';
 
 const queryClient = new QueryClient();
 
@@ -30,9 +30,8 @@ const rootRoute = createRootRoute({
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <KrishaGiftApp>
-          <Outlet />
-        </KrishaGiftApp>
+        {/* KrishaGiftApp is the main layout component and renders the Outlet internally */}
+        <KrishaGiftApp />
       </TooltipProvider>
     </QueryClientProvider>
   ),

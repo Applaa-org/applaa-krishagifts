@@ -3,42 +3,38 @@ import { Outlet } from '@tanstack/react-router';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Product, CartItem, AppView } from '@/lib/types';
-import { initializeApp } from 'firebase/app';
-import { getAuth, onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot, query } from 'firebase/firestore';
-import { showSuccess, showError } from '@/utils/toast';
+import { readInitialData, getUsers, saveUser, findUserByEmail } from '@/lib/localDataHandler'; // Added missing imports
+import { showSuccess, showError } from '@/utils/toast'; // Added missing import
+import { User as FirebaseUser } from 'firebase/auth'; // Keep type for compatibility
 
-// Firebase configuration (replace with your actual config)
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+// Define a simple User type for our local storage
+interface LocalUser {
+  uid: string;
+  email: string;
+  passwordHash: string; // In a real app, NEVER store plain text passwords
+  createdAt: string; // Add creation timestamp
+}
 
 interface AppContextType {
   products: Product[];
   cart: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void; // Updated to accept quantity
+  addToCart: (product: Product, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
-  currentUser: FirebaseUser | null;
+  currentUser: LocalUser | null;
   loading: boolean;
   error: string | null;
   currentView: AppView;
   setView: (view: AppView) => void;
   handleSearch: (query: string) => void;
+  login: (email: string, password: string) => Promise<boolean>;
+  signup: (email: string, password: string) => Promise<boolean>;
+  logout: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Export the useApp hook so other components can use it
 export const useApp = () => {
   const context = useContext(AppContext);
   if (!context) {
@@ -50,44 +46,33 @@ export const useApp = () => {
 const KrishaGiftApp: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<LocalUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentView, setView] = useState<AppView>('home');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Load initial data instantly on mount
   useEffect(() => {
-    // Firebase Auth Listener
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
-    });
-
-    // Firebase Firestore Listener for Products
-    const productsCollectionRef = collection(db, 'products');
-    const q = query(productsCollectionRef);
-
-    const unsubscribeFirestore = onSnapshot(q, (snapshot) => {
-      const fetchedProducts: Product[] = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as Product));
-      setProducts(fetchedProducts);
-      setLoading(false);
-      showSuccess("Products updated in real-time!");
-    }, (err) => {
-      console.error("Error fetching products:", err);
+    try {
+      const initialData = readInitialData();
+      setProducts(initialData.products);
+      // Simulate a brief loading state for better UX, then remove it
+      setTimeout(() => setLoading(false), 300);
+    } catch (err) {
+      console.error("Failed to load initial data:", err);
       setError("Failed to load products.");
       setLoading(false);
-      showError("Failed to load products.");
-    });
+    }
 
-    return () => {
-      unsubscribeAuth();
-      unsubscribeFirestore();
-    };
+    // Check for a logged-in user in localStorage (or session)
+    const savedUser = localStorage.getItem('krishagift_currentUser');
+    if (savedUser) {
+      setCurrentUser(JSON.parse(savedUser));
+    }
   }, []);
 
-  const addToCart = (product: Product, quantity: number = 1) => { // Updated to accept quantity
+  const addToCart = (product: Product, quantity: number = 1) => {
     setCart((prevCart) => {
       const existingItem = prevCart.find((item) => item.id === product.id);
       if (existingItem) {
@@ -116,8 +101,43 @@ const KrishaGiftApp: React.FC = () => {
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
-    // In a real app, you might navigate to a search results page or filter the current view
-    console.log("Searching for:", query);
+  };
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    const user = findUserByEmail(email);
+    if (user && user.passwordHash === password) { // Simplified check
+      setCurrentUser(user);
+      localStorage.setItem('krishagift_currentUser', JSON.stringify(user));
+      showSuccess('Logged in successfully!');
+      return true;
+    } else {
+      showError('Invalid email or password.');
+      return false;
+    }
+  };
+
+  const signup = async (email: string, password: string): Promise<boolean> => {
+    if (findUserByEmail(email)) {
+      showError('An account with this email already exists.');
+      return false;
+    }
+    const newUser: LocalUser = {
+      uid: `uid_${Date.now()}`,
+      email,
+      passwordHash: password, // Simplified
+      createdAt: new Date().toISOString(), // Add creation time
+    };
+    saveUser(newUser);
+    setCurrentUser(newUser);
+    localStorage.setItem('krishagift_currentUser', JSON.stringify(newUser));
+    showSuccess('Account created successfully!');
+    return true;
+  };
+
+  const logout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem('krishagift_currentUser');
+    showSuccess('Logged out successfully!');
   };
 
   const filteredProducts = products.filter(product =>
@@ -127,7 +147,7 @@ const KrishaGiftApp: React.FC = () => {
   );
 
   const appContextValue: AppContextType = {
-    products: filteredProducts, // Provide filtered products
+    products: filteredProducts,
     cart,
     addToCart,
     removeFromCart,
@@ -138,6 +158,9 @@ const KrishaGiftApp: React.FC = () => {
     currentView,
     setView,
     handleSearch,
+    login,
+    signup,
+    logout,
   };
 
   if (loading) {
@@ -161,7 +184,7 @@ const KrishaGiftApp: React.FC = () => {
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-pink-50 to-rose-50">
         <Header cartItemCount={cart.length} onSearch={handleSearch} currentUser={currentUser} />
         <main className="flex-grow container mx-auto px-4 py-8">
-          <Outlet /> {/* This is where nested routes will render */}
+          <Outlet />
         </main>
         <Footer />
       </div>

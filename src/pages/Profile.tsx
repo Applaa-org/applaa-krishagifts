@@ -32,7 +32,7 @@ const Profile: React.FC = () => {
           </div>
           <div>
             <p className="text-xl font-semibold text-gray-800">{currentUser.email}</p>
-            <p className="text-gray-600 text-sm">Member since: {currentUser.metadata.creationTime ? new Date(currentUser.metadata.creationTime).toLocaleDateString() : 'N/A'}</p>
+            <p className="text-gray-600 text-sm">Member since: {currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'N/A'}</p>
           </div>
         </div>
         <p className="text-gray-700">

@@ -1,22 +1,36 @@
 import React from 'react';
-import { useApp } from '@/pages/KrishaGiftApp';
+import { readInitialData, writeLocalData } from '@/lib/localDataHandler';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Trash2, Edit } from 'lucide-react';
-import { deleteDoc, doc, getFirestore } from 'firebase/firestore';
+import { Trash2 } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
 
-const db = getFirestore();
-
 export const AdminProductList: React.FC = () => {
-  const { products, loading, error } = useApp();
+  const [products, setProducts] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      const data = readInitialData();
+      setProducts(data.products);
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      setError('Failed to load products.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const handleDeleteProduct = async (productId: string, productName: string) => {
     if (!window.confirm(`Are you sure you want to delete "${productName}"?`)) {
       return;
     }
     try {
-      await deleteDoc(doc(db, 'products', productId));
+      const data = readInitialData();
+      data.products = data.products.filter((p: any) => p.id !== productId);
+      writeLocalData(data);
+      setProducts(data.products); // Update state to re-render
       showSuccess(`Product "${productName}" deleted successfully!`);
     } catch (err) {
       console.error('Error deleting product:', err);
@@ -57,9 +71,6 @@ export const AdminProductList: React.FC = () => {
                   <TableCell className="text-center">{product.isFeatured ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center space-x-2">
-                      {/* <Button variant="ghost" size="icon" className="text-blue-500 hover:text-blue-700">
-                        <Edit className="w-4 h-4" />
-                      </Button> */}
                       <Button
                         variant="ghost"
                         size="icon"

@@ -3,12 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { showError, showSuccess } from '@/utils/toast';
+import { useApp } from './KrishaGiftApp';
+import { showError } from '@/utils/toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -21,7 +20,7 @@ const formSchema = z.object({
 
 const Signup: React.FC = () => {
   const navigate = useNavigate();
-  const auth = getAuth();
+  const { signup } = useApp();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -35,16 +34,11 @@ const Signup: React.FC = () => {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setLoading(true);
-    try {
-      await createUserWithEmailAndPassword(auth, values.email, values.password);
-      showSuccess('Account created successfully! You are now logged in.');
-      navigate({ to: '/' }); // Redirect to home after signup
-    } catch (error: any) {
-      console.error('Signup error:', error);
-      showError(error.message || 'Failed to create account. Please try again.');
-    } finally {
-      setLoading(false);
+    const success = await signup(values.email, values.password);
+    if (success) {
+      navigate({ to: '/' });
     }
+    setLoading(false);
   };
 
   return (

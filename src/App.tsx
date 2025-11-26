@@ -13,7 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Import pages and main app component
-import KrishaGiftApp from "./pages/KrishaGiftApp";
+import KrishaGiftApp from "./pages/KrishaGiftApp"; // Corrected import path
 import Home from "./pages/Home";
 import Admin from "./pages/Admin";
 import ProductDetail from "./pages/ProductDetail";
@@ -24,7 +24,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profile';
-import Checkout from './pages/Checkout'; // New import
+import Checkout from './pages/Checkout';
 
 const queryClient = new QueryClient();
 
@@ -127,7 +127,7 @@ const routeTree = rootRoute.addChildren([
   signupRoute,
   forgotPasswordRoute,
   profileRoute,
-  checkoutRoute, // New route
+  checkoutRoute,
 ]);
 
 // Create router with proper TypeScript configuration

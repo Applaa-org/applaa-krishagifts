@@ -3,12 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { showError, showSuccess } from '@/utils/toast';
+import { useApp } from './KrishaGiftApp';
+import { showError } from '@/utils/toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -17,7 +16,7 @@ const formSchema = z.object({
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const auth = getAuth();
+  const { login } = useApp();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -30,16 +29,11 @@ const Login: React.FC = () => {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
-      showSuccess('Logged in successfully!');
-      navigate({ to: '/' }); // Redirect to home after login
-    } catch (error: any) {
-      console.error('Login error:', error);
-      showError(error.message || 'Failed to log in. Please check your credentials.');
-    } finally {
-      setLoading(false);
+    const success = await login(values.email, values.password);
+    if (success) {
+      navigate({ to: '/' });
     }
+    setLoading(false);
   };
 
   return (

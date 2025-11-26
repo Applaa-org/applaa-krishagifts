@@ -5,36 +5,32 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { categories } from '@/data/products';
-import { getAuth, signOut, User as FirebaseUser } from 'firebase/auth';
-import { showSuccess, showError } from '@/utils/toast';
+import { readInitialData } from '@/lib/localDataHandler'; // Use local data
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useApp } from '@/pages/KrishaGiftApp'; // Import useApp
 
 interface HeaderProps {
   cartItemCount: number;
   onSearch: (query: string) => void;
-  currentUser: FirebaseUser | null;
+  currentUser: any; // Use any for now, or define LocalUser type
 }
 
 export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, currentUser }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
   const navigate = useNavigate();
-  const auth = getAuth();
+  const { logout } = useApp(); // Get logout function from context
+
+  const initialData = readInitialData();
+  const categories = initialData.categories;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSearch(searchQuery);
   };
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      showSuccess('Logged out successfully!');
-      navigate({ to: '/' });
-    } catch (error: any) {
-      console.error('Logout error:', error);
-      showError(error.message || 'Failed to log out.');
-    }
+  const handleLogout = () => {
+    logout();
+    navigate({ to: '/' });
   };
 
   return (

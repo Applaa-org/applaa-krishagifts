@@ -69,7 +69,7 @@ const Cart: React.FC = () => {
               />
               <div>
                 <h3 className="font-semibold text-lg text-gray-800">{item.name}</h3>
-                <p className="text-pink-600 font-medium">${item.price.toFixed(2)}</p>
+                <p className="text-pink-600 font-medium">₹{item.price.toFixed(2)}</p>
               </div>
             </div>
 
@@ -82,7 +82,7 @@ const Cart: React.FC = () => {
                 className="w-20 text-center"
               />
               <p className="font-semibold text-gray-800 w-20 text-right">
-                ${(item.price * item.quantity).toFixed(2)}
+                ₹{(item.price * item.quantity).toFixed(2)}
               </p>
               <Button
                 variant="ghost"
@@ -103,7 +103,7 @@ const Cart: React.FC = () => {
           Total ({totalItems} items):
         </div>
         <div className="text-3xl font-bold text-pink-600">
-          ${totalPrice.toFixed(2)}
+          ₹{totalPrice.toFixed(2)}
         </div>
       </div>
 

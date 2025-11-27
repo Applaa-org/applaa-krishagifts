@@ -10,8 +10,10 @@ import { Plus, Trash2, Upload } from 'lucide-react';
 import { showSuccess, showError } from '@/utils/toast';
 import { readInitialData, writeLocalData } from '@/lib/localDataHandler';
 import { Product } from '@/lib/types';
+import { useApp } from '@/pages/KrishaGiftApp'; // Import useApp
 
 export const AdminPanel: React.FC = () => {
+  const { setProducts } = useApp(); // Get setProducts from context
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -41,7 +43,6 @@ export const AdminPanel: React.FC = () => {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // Simulate upload and get a URL
       const simulatedUrl = `https://fakeimg.pl/600x400?text=${encodeURIComponent(file.name)}`;
       setImageUrls([...imageUrls, simulatedUrl]);
       showSuccess(`Image "${file.name}" uploaded successfully!`);
@@ -72,8 +73,12 @@ export const AdminPanel: React.FC = () => {
       // Add to local data
       const data = readInitialData();
       const newId = `prod-${Date.now()}`;
-      data.products.push({ ...newProduct, id: newId, rating: 0, reviews: 0 });
+      const productToAdd = { ...newProduct, id: newId, rating: 0, reviews: 0 };
+      data.products.push(productToAdd);
       writeLocalData(data);
+
+      // Update global state in context
+      setProducts(prevProducts => [...prevProducts, productToAdd]);
 
       showSuccess('Product added successfully!');
       // Clear form
@@ -123,14 +128,14 @@ export const AdminPanel: React.FC = () => {
             />
           </div>
           <div>
-            <Label htmlFor="price" className="text-gray-700">Price</Label>
+            <Label htmlFor="price" className="text-gray-700">Price (₹)</Label>
             <Input
               id="price"
               type="number"
               step="0.01"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="e.g., 49.99"
+              placeholder="e.g., 499.99"
               required
               className="mt-1 focus:border-pink-300 focus:ring-pink-300"
             />

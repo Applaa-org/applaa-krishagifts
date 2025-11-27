@@ -3,20 +3,19 @@ import { Outlet } from '@tanstack/react-router';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Product, CartItem, AppView } from '@/lib/types';
-import { readInitialData, getUsers, saveUser, findUserByEmail } from '@/lib/localDataHandler'; // Added missing imports
-import { showSuccess, showError } from '@/utils/toast'; // Added missing import
-import { User as FirebaseUser } from 'firebase/auth'; // Keep type for compatibility
+import { readInitialData, getUsers, saveUser, findUserByEmail } from '@/lib/localDataHandler';
+import { showSuccess, showError } from '@/utils/toast';
 
-// Define a simple User type for our local storage
 interface LocalUser {
   uid: string;
   email: string;
-  passwordHash: string; // In a real app, NEVER store plain text passwords
-  createdAt: string; // Add creation timestamp
+  passwordHash: string;
+  createdAt: string;
 }
 
 interface AppContextType {
   products: Product[];
+  setProducts: React.Dispatch<React.SetStateAction<Product[]>>;
   cart: CartItem[];
   addToCart: (product: Product, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
@@ -34,7 +33,6 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// Export the useApp hook so other components can use it
 export const useApp = () => {
   const context = useContext(AppContext);
   if (!context) {
@@ -52,20 +50,16 @@ const KrishaGiftApp: React.FC = () => {
   const [currentView, setView] = useState<AppView>('home');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Load initial data instantly on mount
   useEffect(() => {
     try {
       const initialData = readInitialData();
       setProducts(initialData.products);
-      // Simulate a brief loading state for better UX, then remove it
       setTimeout(() => setLoading(false), 300);
     } catch (err) {
       console.error("Failed to load initial data:", err);
       setError("Failed to load products.");
       setLoading(false);
     }
-
-    // Check for a logged-in user in localStorage (or session)
     const savedUser = localStorage.getItem('krishagift_currentUser');
     if (savedUser) {
       setCurrentUser(JSON.parse(savedUser));
@@ -105,7 +99,7 @@ const KrishaGiftApp: React.FC = () => {
 
   const login = async (email: string, password: string): Promise<boolean> => {
     const user = findUserByEmail(email);
-    if (user && user.passwordHash === password) { // Simplified check
+    if (user && user.passwordHash === password) {
       setCurrentUser(user);
       localStorage.setItem('krishagift_currentUser', JSON.stringify(user));
       showSuccess('Logged in successfully!');
@@ -124,8 +118,8 @@ const KrishaGiftApp: React.FC = () => {
     const newUser: LocalUser = {
       uid: `uid_${Date.now()}`,
       email,
-      passwordHash: password, // Simplified
-      createdAt: new Date().toISOString(), // Add creation time
+      passwordHash: password,
+      createdAt: new Date().toISOString(),
     };
     saveUser(newUser);
     setCurrentUser(newUser);
@@ -148,6 +142,7 @@ const KrishaGiftApp: React.FC = () => {
 
   const appContextValue: AppContextType = {
     products: filteredProducts,
+    setProducts,
     cart,
     addToCart,
     removeFromCart,

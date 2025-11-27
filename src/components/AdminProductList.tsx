@@ -1,4 +1,5 @@
 import React from 'react';
+import { useApp } from '@/pages/KrishaGiftApp'; // Import useApp
 import { readInitialData, writeLocalData } from '@/lib/localDataHandler';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -6,40 +7,27 @@ import { Trash2 } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
 
 export const AdminProductList: React.FC = () => {
-  const [products, setProducts] = React.useState<any[]>([]);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    try {
-      const data = readInitialData();
-      setProducts(data.products);
-    } catch (err) {
-      console.error('Error fetching products:', err);
-      setError('Failed to load products.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { products, setProducts } = useApp(); // Get products and setProducts from context
 
   const handleDeleteProduct = async (productId: string, productName: string) => {
     if (!window.confirm(`Are you sure you want to delete "${productName}"?`)) {
       return;
     }
     try {
+      // Update local data
       const data = readInitialData();
       data.products = data.products.filter((p: any) => p.id !== productId);
       writeLocalData(data);
-      setProducts(data.products); // Update state to re-render
+
+      // Update global state in context
+      setProducts(prevProducts => prevProducts.filter(p => p.id !== productId));
+
       showSuccess(`Product "${productName}" deleted successfully!`);
     } catch (err) {
       console.error('Error deleting product:', err);
       showError(`Failed to delete product "${productName}".`);
     }
   };
-
-  if (loading) return <p>Loading products...</p>;
-  if (error) return <p className="text-red-500">Error: {error}</p>;
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-8">
@@ -67,7 +55,7 @@ export const AdminProductList: React.FC = () => {
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right">${product.price.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">₹{product.price.toFixed(2)}</TableCell>
                   <TableCell className="text-center">{product.isFeatured ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center space-x-2">

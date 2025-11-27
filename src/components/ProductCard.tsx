@@ -31,7 +31,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }
         </Link>
         <p className="text-gray-600 text-sm mb-3 line-clamp-2 flex-grow">{product.description}</p>
         <div className="flex items-center justify-between mb-4">
-          <p className="text-pink-600 font-extrabold text-2xl">${product.price.toFixed(2)}</p>
+          <p className="text-pink-600 font-extrabold text-2xl">₹{product.price.toFixed(2)}</p>
           <div className="flex items-center text-yellow-400">
             {[...Array(5)].map((_, i) => (
               <Star

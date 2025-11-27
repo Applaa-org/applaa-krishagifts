@@ -80,7 +80,7 @@ const ProductDetail: React.FC = () => {
               {product.name}
             </h1>
             <p className="text-4xl font-bold text-pink-600 mb-6">
-              ${product.price.toFixed(2)}
+              ₹{product.price.toFixed(2)}
             </p>
             <div className="flex items-center mb-4">
               <div className="flex text-yellow-400 mr-2">

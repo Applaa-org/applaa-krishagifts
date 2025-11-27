@@ -1,24 +1,25 @@
 import React from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { Search, User, ShoppingCart, Crown, LogOut, Settings } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { readInitialData } from '@/lib/localDataHandler'; // Use local data
+import { readInitialData } from '@/lib/localDataHandler';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useApp } from '@/pages/KrishaGiftApp'; // Import useApp
+import { useApp } from '@/pages/KrishaGiftApp';
 
 interface HeaderProps {
   cartItemCount: number;
   onSearch: (query: string) => void;
-  currentUser: any; // Use any for now, or define LocalUser type
+  currentUser: any;
 }
 
 export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, currentUser }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
   const navigate = useNavigate();
-  const { logout } = useApp(); // Get logout function from context
+  const { logout } = useApp();
+  const currentLocation = useRouterState({ select: (s) => s.location });
 
   const initialData = readInitialData();
   const categories = initialData.categories;
@@ -37,7 +38,6 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, current
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl shadow-lg border-b border-pink-100/50">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between gap-4">
-          {/* Logo and Site Name */}
           <Link to="/" className="flex items-center space-x-2 min-w-max">
             <div className="w-10 h-10 bg-gradient-to-r from-pink-500 to-rose-500 rounded-lg flex items-center justify-center shadow-md">
               <Crown className="text-white w-6 h-6" />
@@ -47,21 +47,25 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, current
             </span>
           </Link>
 
-          {/* Primary Navigation Links (Desktop) */}
           <nav className="hidden lg:flex items-center space-x-6 flex-grow justify-center">
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                to="/category/$categoryId"
-                params={{ categoryId: category.id }}
-                className="text-gray-700 hover:text-pink-600 transition-colors font-medium text-base"
-              >
-                {category.name}
-              </Link>
-            ))}
+            {categories.map((category) => {
+              const isActive = currentLocation.pathname === `/category/${category.id}`;
+              return (
+                <Link
+                  key={category.id}
+                  to="/category/$categoryId"
+                  params={{ categoryId: category.id }}
+                  className={cn(
+                    "text-gray-700 hover:text-pink-600 transition-colors font-medium text-base",
+                    isActive && "text-pink-600 border-b-2 border-pink-600"
+                  )}
+                >
+                  {category.name}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* Search Input and Icon Buttons */}
           <div className="flex items-center space-x-4 min-w-max">
             <form onSubmit={handleSearchSubmit} className="relative hidden md:block">
               <Input
@@ -74,7 +78,6 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, current
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             </form>
 
-            {/* User Profile/Login Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full hover:bg-pink-50">
@@ -85,9 +88,7 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, current
               <DropdownMenuContent align="end" className="w-56">
                 {currentUser ? (
                   <>
-                    <DropdownMenuLabel>
-                      {currentUser.email || 'My Account'}
-                    </DropdownMenuLabel>
+                    <DropdownMenuLabel>{currentUser.email || 'My Account'}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate({ to: '/profile' })}>
                       <Settings className="mr-2 h-4 w-4" />
@@ -100,12 +101,8 @@ export const Header: React.FC<HeaderProps> = ({ cartItemCount, onSearch, current
                   </>
                 ) : (
                   <>
-                    <DropdownMenuItem onClick={() => navigate({ to: '/login' })}>
-                      Login
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate({ to: '/signup' })}>
-                      Sign Up
-                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate({ to: '/login' })}>Login</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate({ to: '/signup' })}>Sign Up</DropdownMenuItem>
                   </>
                 )}
               </DropdownMenuContent>

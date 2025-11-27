@@ -1,7 +1,7 @@
 import React from 'react';
 import { ProductCard } from './ProductCard';
 import { Product } from '@/lib/types';
-import { useApp } from '@/pages/KrishaGiftApp'; // Assuming KrishaGiftApp provides context
+import { useApp } from '@/pages/KrishaGiftApp';
 
 interface ProductGridProps {
   products: Product[];

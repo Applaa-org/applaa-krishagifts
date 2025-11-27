@@ -3,15 +3,9 @@ import { Outlet } from '@tanstack/react-router';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Product, CartItem, AppView } from '@/lib/types';
-import { readInitialData, getUsers, saveUser, findUserByEmail } from '@/lib/localDataHandler';
+import { getProducts as getBackendProducts, createUser, findUserByEmail, updateUser, deleteUser, LocalUser } from '@/lib/backend';
+import { readInitialData } from '@/lib/localDataHandler'; // Keep for initial product seeding
 import { showSuccess, showError } from '@/utils/toast';
-
-interface LocalUser {
-  uid: string;
-  email: string;
-  passwordHash: string;
-  createdAt: string;
-}
 
 interface AppContextType {
   products: Product[];
@@ -29,6 +23,8 @@ interface AppContextType {
   login: (email: string, password: string) => Promise<boolean>;
   signup: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  updateUserProfile: (updates: Partial<LocalUser>) => Promise<void>;
+  deleteUserAccount: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -51,19 +47,34 @@ const KrishaGiftApp: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
-    try {
+    // Initialize products from backend, fallback to initialData if empty
+    let fetchedProducts = getBackendProducts();
+    if (fetchedProducts.length === 0) {
       const initialData = readInitialData();
-      setProducts(initialData.products);
-      setTimeout(() => setLoading(false), 300);
-    } catch (err) {
-      console.error("Failed to load initial data:", err);
-      setError("Failed to load products.");
-      setLoading(false);
+      fetchedProducts = initialData.products;
+      // In a real app, you'd call a backend function to seed these
     }
+    setProducts(fetchedProducts);
+
+    // Check for logged-in user in localStorage
     const savedUser = localStorage.getItem('krishagift_currentUser');
     if (savedUser) {
-      setCurrentUser(JSON.parse(savedUser));
+      try {
+        const user = JSON.parse(savedUser);
+        // Re-fetch user data to ensure it's the latest
+        const freshUser = findUserByEmail(user.email);
+        if (freshUser) {
+          setCurrentUser(freshUser);
+        } else {
+          // User might have been deleted, clear local storage
+          localStorage.removeItem('krishagift_currentUser');
+        }
+      } catch (e) {
+        console.error('Failed to parse saved user', e);
+        localStorage.removeItem('krishagift_currentUser');
+      }
     }
+    setLoading(false);
   }, []);
 
   const addToCart = (product: Product, quantity: number = 1) => {
@@ -111,27 +122,47 @@ const KrishaGiftApp: React.FC = () => {
   };
 
   const signup = async (email: string, password: string): Promise<boolean> => {
-    if (findUserByEmail(email)) {
-      showError('An account with this email already exists.');
+    try {
+      const newUser = createUser({ email, passwordHash: password });
+      setCurrentUser(newUser);
+      localStorage.setItem('krishagift_currentUser', JSON.stringify(newUser));
+      showSuccess('Account created successfully!');
+      return true;
+    } catch (e: any) {
+      showError(e.message);
       return false;
     }
-    const newUser: LocalUser = {
-      uid: `uid_${Date.now()}`,
-      email,
-      passwordHash: password,
-      createdAt: new Date().toISOString(),
-    };
-    saveUser(newUser);
-    setCurrentUser(newUser);
-    localStorage.setItem('krishagift_currentUser', JSON.stringify(newUser));
-    showSuccess('Account created successfully!');
-    return true;
   };
 
   const logout = () => {
     setCurrentUser(null);
     localStorage.removeItem('krishagift_currentUser');
     showSuccess('Logged out successfully!');
+  };
+
+  const updateUserProfile = async (updates: Partial<LocalUser>): Promise<void> => {
+    if (!currentUser) return;
+    try {
+      const updatedUser = updateUser(currentUser.uid, updates);
+      setCurrentUser(updatedUser);
+      localStorage.setItem('krishagift_currentUser', JSON.stringify(updatedUser));
+      showSuccess('Profile updated successfully!');
+    } catch (e: any) {
+      showError(e.message);
+    }
+  };
+
+  const deleteUserAccount = async (): Promise<void> => {
+    if (!currentUser) return;
+    if (window.confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+      try {
+        deleteUser(currentUser.uid);
+        logout();
+        showSuccess('Your account has been deleted.');
+      } catch (e: any) {
+        showError(e.message);
+      }
+    }
   };
 
   const filteredProducts = products.filter(product =>
@@ -156,6 +187,8 @@ const KrishaGiftApp: React.FC = () => {
     login,
     signup,
     logout,
+    updateUserProfile,
+    deleteUserAccount,
   };
 
   if (loading) {

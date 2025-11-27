@@ -1,31 +1,23 @@
 import React from 'react';
-import { useApp } from '@/pages/KrishaGiftApp'; // Import useApp
-import { readInitialData, writeLocalData } from '@/lib/localDataHandler';
+import { useApp } from '@/pages/KrishaGiftApp';
+import { deleteProduct } from '@/lib/backend';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Trash2 } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
 
 export const AdminProductList: React.FC = () => {
-  const { products, setProducts } = useApp(); // Get products and setProducts from context
+  const { products, setProducts } = useApp();
 
   const handleDeleteProduct = async (productId: string, productName: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${productName}"?`)) {
-      return;
-    }
+    if (!window.confirm(`Are you sure you want to delete "${productName}"?`)) return;
     try {
-      // Update local data
-      const data = readInitialData();
-      data.products = data.products.filter((p: any) => p.id !== productId);
-      writeLocalData(data);
-
-      // Update global state in context
-      setProducts(prevProducts => prevProducts.filter(p => p.id !== productId));
-
+      await deleteProduct(productId);
+      setProducts(prev => prev.filter(p => p.id !== productId));
       showSuccess(`Product "${productName}" deleted successfully!`);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error deleting product:', err);
-      showError(`Failed to delete product "${productName}".`);
+      showError(err.message || `Failed to delete product "${productName}".`);
     }
   };
 
@@ -50,21 +42,14 @@ export const AdminProductList: React.FC = () => {
             <TableBody>
               {products.map((product) => (
                 <TableRow key={product.id}>
-                  <TableCell>
-                    <img src={product.images[0]} alt={product.name} className="w-16 h-16 object-cover rounded-md" />
-                  </TableCell>
+                  <TableCell><img src={product.images[0]} alt={product.name} className="w-16 h-16 object-cover rounded-md" /></TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell>{product.category}</TableCell>
                   <TableCell className="text-right">₹{product.price.toFixed(2)}</TableCell>
                   <TableCell className="text-center">{product.isFeatured ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center space-x-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-500 hover:text-red-700"
-                        onClick={() => handleDeleteProduct(product.id, product.name)}
-                      >
+                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-700" onClick={() => handleDeleteProduct(product.id, product.name)}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>

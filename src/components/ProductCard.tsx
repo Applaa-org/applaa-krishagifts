@@ -2,43 +2,52 @@ import React from 'react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/lib/types';
+import { Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart: (product: Product, quantity?: number) => void;
+  onAddToCart: (product: Product, quantity?: number) => void; // Updated to accept quantity
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart }) => {
   return (
-    <div className="bg-white rounded-xl shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-105 hover:shadow-2xl group">
+    <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 overflow-hidden group flex flex-col">
       <Link to="/product/$productId" params={{ productId: product.id }}>
-        <div className="relative h-64 overflow-hidden">
+        <div className="relative w-full h-48 overflow-hidden">
           <img
-            src={product.images[0]}
+            src={product.images[0]} // Use the first image from the array
             alt={product.name}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-          {product.isFeatured && (
-            <span className="absolute top-2 left-2 bg-pink-600 text-white text-xs font-bold px-2 py-1 rounded-full">
-              Featured
-            </span>
-          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
         </div>
       </Link>
-      <div className="p-4">
-        <h3 className="font-semibold text-lg text-gray-800 mb-2 truncate">{product.name}</h3>
-        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{product.description}</p>
+      <div className="p-4 flex flex-col flex-grow">
+        <Link to="/product/$productId" params={{ productId: product.id }}>
+          <h3 className="font-bold text-xl text-gray-800 mb-2 group-hover:text-pink-600 transition-colors">
+            {product.name}
+          </h3>
+        </Link>
+        <p className="text-gray-600 text-sm mb-3 line-clamp-2 flex-grow">{product.description}</p>
         <div className="flex items-center justify-between mb-4">
-          <p className="text-pink-600 font-extrabold text-2xl">₹{product.price.toFixed(2)}</p>
-          <div className="flex items-center text-sm text-gray-500">
-            <span className="mr-1">⭐</span>
-            <span>{product.rating}</span>
-            <span className="ml-1">({product.reviews})</span>
+          <p className="text-pink-600 font-extrabold text-2xl">${product.price.toFixed(2)}</p>
+          <div className="flex items-center text-yellow-400">
+            {[...Array(5)].map((_, i) => (
+              <Star
+                key={i}
+                className={cn(
+                  "w-4 h-4",
+                  i < Math.floor(product.rating) ? "fill-current" : "stroke-current"
+                )}
+              />
+            ))}
+            <span className="text-gray-500 text-xs ml-1">({product.reviews})</span>
           </div>
         </div>
         <Button
-          onClick={() => onAddToCart(product)}
-          className="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-2 rounded-lg transition-colors duration-200"
+          onClick={() => onAddToCart(product, 1)} // Pass default quantity 1
+          className="w-full bg-pink-600 hover:bg-pink-700 text-white py-2 rounded-full shadow-md transition-all duration-300 transform hover:scale-105"
         >
           Add to Cart
         </Button>

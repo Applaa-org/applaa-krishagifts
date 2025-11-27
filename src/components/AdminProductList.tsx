@@ -10,23 +10,16 @@ export const AdminProductList: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Function to fetch products
-  const fetchProducts = () => {
+  React.useEffect(() => {
     try {
       const data = readInitialData();
       setProducts(data.products);
-      setError(null);
     } catch (err) {
       console.error('Error fetching products:', err);
       setError('Failed to load products.');
     } finally {
       setLoading(false);
     }
-  };
-
-  // Fetch products on component mount
-  React.useEffect(() => {
-    fetchProducts();
   }, []);
 
   const handleDeleteProduct = async (productId: string, productName: string) => {
@@ -37,9 +30,8 @@ export const AdminProductList: React.FC = () => {
       const data = readInitialData();
       data.products = data.products.filter((p: any) => p.id !== productId);
       writeLocalData(data);
+      setProducts(data.products); // Update state to re-render
       showSuccess(`Product "${productName}" deleted successfully!`);
-      // Re-fetch products to update the list
-      fetchProducts();
     } catch (err) {
       console.error('Error deleting product:', err);
       showError(`Failed to delete product "${productName}".`);
@@ -75,7 +67,7 @@ export const AdminProductList: React.FC = () => {
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell>{product.category}</TableCell>
-                  <TableCell className="text-right">₹{product.price.toFixed(2)}</TableCell>
+                  <TableCell className="text-right">${product.price.toFixed(2)}</TableCell>
                   <TableCell className="text-center">{product.isFeatured ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center space-x-2">

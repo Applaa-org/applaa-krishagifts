@@ -1,21 +1,32 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from '@tanstack/react-router';
 import { useApp } from './KrishaGiftApp';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Star, ShoppingCart, ArrowLeft } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label'; // Added missing import for Label
+import { Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { showSuccess, showError } from '@/utils/toast';
 
 const ProductDetail: React.FC = () => {
   const { productId } = useParams({ from: '/product/$productId' });
   const { products, addToCart } = useApp();
+  const product = products.find(p => p.id === productId);
 
-  const product = products.find((p) => p.id === productId);
+  const [selectedImage, setSelectedImage] = useState<string | undefined>(product?.images[0]);
+  const [quantity, setQuantity] = useState(1);
+
+  React.useEffect(() => {
+    if (product && product.images.length > 0) {
+      setSelectedImage(product.images[0]);
+    }
+  }, [product]);
 
   if (!product) {
     return (
-      <div className="text-center py-12 bg-white rounded-xl shadow-lg p-8 max-w-2xl mx-auto">
+      <div className="text-center py-12">
         <h2 className="text-3xl font-bold text-gray-800 mb-4">Product Not Found</h2>
-        <p className="text-gray-600 mb-6">The product you are looking for does not exist.</p>
+        <p className="text-gray-600 mb-6">The gift you are looking for does not exist.</p>
         <Link to="/" className="text-pink-600 hover:underline">
           Go back to Home
         </Link>
@@ -23,56 +34,93 @@ const ProductDetail: React.FC = () => {
     );
   }
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <Link to="/" className="inline-flex items-center text-pink-600 hover:text-pink-700 mb-6">
-        <ArrowLeft className="w-5 h-5 mr-2" />
-        Back to Products
-      </Link>
+  const handleAddToCart = () => {
+    if (quantity < 1) {
+      showError("Quantity must be at least 1.");
+      return;
+    }
+    addToCart(product, quantity);
+    showSuccess(`${quantity} x ${product.name} added to cart!`);
+  };
 
-      <div className="bg-white rounded-xl shadow-lg overflow-hidden lg:flex lg:max-w-5xl lg:mx-auto">
-        <div className="lg:w-1/2">
-          <img
-            src={product.images[0]}
-            alt={product.name}
-            className="w-full h-96 object-cover lg:h-full"
-          />
+  return (
+    <div className="bg-white rounded-xl shadow-lg p-8 lg:p-12 max-w-6xl mx-auto">
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+        {/* Left Column: Image Gallery */}
+        <div className="lg:w-1/2 flex-shrink-0">
+          <div className="mb-4 rounded-lg overflow-hidden shadow-md">
+            <img
+              src={selectedImage || product.images[0]}
+              alt={product.name}
+              className="w-full h-auto object-cover max-h-[400px]"
+            />
+          </div>
+          {product.images.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {product.images.map((img, index) => (
+                <img
+                  key={index}
+                  src={img}
+                  alt={`${product.name} thumbnail ${index + 1}`}
+                  className={cn(
+                    "w-20 h-20 object-cover rounded-md cursor-pointer border-2 transition-all duration-200",
+                    selectedImage === img ? "border-pink-500 shadow-md" : "border-transparent hover:border-gray-300"
+                  )}
+                  onClick={() => setSelectedImage(img)}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="lg:w-1/2 p-8 flex flex-col justify-between">
+        {/* Right Column: Product Details */}
+        <div className="lg:w-1/2 flex flex-col justify-between">
           <div>
             <h1 className="text-5xl font-extrabold text-gray-900 mb-4 leading-tight">
               {product.name}
             </h1>
             <p className="text-4xl font-bold text-pink-600 mb-6">
-              ₹{product.price.toFixed(2)}
+              ${product.price.toFixed(2)}
             </p>
             <div className="flex items-center mb-4">
-              <div className="flex text-yellow-400">
+              <div className="flex text-yellow-400 mr-2">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className={`w-5 h-5 ${i < Math.floor(product.rating) ? 'fill-current' : ''}`} />
+                  <Star
+                    key={i}
+                    className={cn(
+                      "w-5 h-5",
+                      i < Math.floor(product.rating) ? "fill-current" : "stroke-current"
+                    )}
+                  />
                 ))}
               </div>
-              <span className="ml-2 text-gray-600">({product.reviews} reviews)</span>
+              <span className="text-gray-600 text-sm">
+                {product.rating} ({product.reviews} reviews)
+              </span>
             </div>
-            {product.isFeatured && (
-              <Badge className="bg-pink-100 text-pink-800 mb-4">Featured</Badge>
-            )}
-            <p className="text-gray-700 text-lg mb-8">{product.description}</p>
-          </div>
-
-          <div className="space-y-4">
-            <Button
-              onClick={() => addToCart(product)}
-              className="w-full bg-pink-600 hover:bg-pink-700 text-white text-lg py-3 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 flex items-center justify-center"
-            >
-              <ShoppingCart className="w-6 h-6 mr-3" />
-              Add to Cart
-            </Button>
-            <p className="text-center text-sm text-gray-500">
-              Category: <span className="font-medium">{product.category}</span>
+            <p className="text-gray-700 text-lg mb-8 leading-relaxed">
+              {product.description}
             </p>
           </div>
+
+          <div className="flex items-center gap-4 mb-6">
+            <Label htmlFor="quantity" className="text-lg font-medium text-gray-700">Quantity:</Label>
+            <Input
+              id="quantity"
+              type="number"
+              min="1"
+              value={quantity}
+              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+              className="w-24 text-center text-lg py-2"
+            />
+          </div>
+
+          <Button
+            onClick={handleAddToCart}
+            className="w-full bg-pink-600 hover:bg-pink-700 text-white text-lg py-3 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105"
+          >
+            Add to Cart
+          </Button>
         </div>
       </div>
     </div>

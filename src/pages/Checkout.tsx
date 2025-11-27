@@ -9,11 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { showSuccess, showError } from '@/utils/toast';
 
 const Checkout: React.FC = () => {
-  const { currentUser, cart } = useApp();
+  const { currentUser, cart, products } = useApp();
   const navigate = useNavigate();
 
   const [address, setAddress] = React.useState('');
-  const [paymentMethod, setPaymentMethod] = React.useState('card');
+  const [paymentMethod, setPaymentMethod] = React.useState('');
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
@@ -32,15 +32,25 @@ const Checkout: React.FC = () => {
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    // In a real application, you would process the order here:
+    // 1. Validate address and payment details
+    // 2. Send order to backend/Firebase Firestore
+    // 3. Clear cart
+    // 4. Redirect to an order confirmation page
+
     if (!address || !paymentMethod) {
       showError('Please fill in all address and payment details.');
       setLoading(false);
       return;
     }
+
     try {
+      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1500));
       showSuccess('Order placed successfully!');
-      navigate({ to: '/' });
+      // Clear cart logic would go here
+      // navigate({ to: '/order-confirmation', search: { orderId: '12345' } });
+      navigate({ to: '/' }); // For now, redirect to home
     } catch (error) {
       console.error('Order placement error:', error);
       showError('Failed to place order. Please try again.');
@@ -50,7 +60,7 @@ const Checkout: React.FC = () => {
   };
 
   if (!currentUser || cart.length === 0) {
-    return null;
+    return null; // Redirect will handle this
   }
 
   return (
@@ -99,55 +109,24 @@ const Checkout: React.FC = () => {
             <CardTitle className="text-2xl font-semibold text-gray-800">Payment Information</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Payment Method</Label>
-              <div className="flex space-x-4">
-                <Button
-                  type="button"
-                  variant={paymentMethod === 'card' ? 'default' : 'outline'}
-                  onClick={() => setPaymentMethod('card')}
-                  className={paymentMethod === 'card' ? 'bg-pink-600' : ''}
-                >
-                  Credit/Debit Card
-                </Button>
-                <Button
-                  type="button"
-                  variant={paymentMethod === 'upi' ? 'default' : 'outline'}
-                  onClick={() => setPaymentMethod('upi')}
-                  className={paymentMethod === 'upi' ? 'bg-pink-600' : ''}
-                >
-                  UPI
-                </Button>
+            <div>
+              <Label htmlFor="cardNumber">Card Number</Label>
+              <Input id="cardNumber" type="text" placeholder="**** **** **** ****" required value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="expiry">Expiry Date</Label>
+                <Input id="expiry" type="text" placeholder="MM/YY" required />
+              </div>
+              <div>
+                <Label htmlFor="cvv">CVV</Label>
+                <Input id="cvv" type="text" placeholder="123" required />
+              </div>
+              <div className="md:col-span-1">
+                <Label htmlFor="cardName">Name on Card</Label>
+                <Input id="cardName" type="text" placeholder="John Doe" required />
               </div>
             </div>
-
-            {paymentMethod === 'card' ? (
-              <>
-                <div>
-                  <Label htmlFor="cardNumber">Card Number</Label>
-                  <Input id="cardNumber" type="text" placeholder="**** **** **** ****" required />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="expiry">Expiry Date</Label>
-                    <Input id="expiry" type="text" placeholder="MM/YY" required />
-                  </div>
-                  <div>
-                    <Label htmlFor="cvv">CVV</Label>
-                    <Input id="cvv" type="text" placeholder="123" required />
-                  </div>
-                  <div className="md:col-span-1">
-                    <Label htmlFor="cardName">Name on Card</Label>
-                    <Input id="cardName" type="text" placeholder="John Doe" required />
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div>
-                <Label htmlFor="upiId">UPI ID</Label>
-                <Input id="upiId" type="text" placeholder="yourname@upi" required />
-              </div>
-            )}
           </CardContent>
         </Card>
 
@@ -160,13 +139,13 @@ const Checkout: React.FC = () => {
               {cart.map((item) => (
                 <div key={item.id} className="flex justify-between items-center text-gray-700">
                   <span>{item.name} (x{item.quantity})</span>
-                  <span>₹{(item.price * item.quantity).toFixed(2)}</span>
+                  <span>${(item.price * item.quantity).toFixed(2)}</span>
                 </div>
               ))}
             </div>
             <div className="flex justify-between items-center font-bold text-xl text-gray-800 border-t pt-4">
               <span>Total ({totalItems} items):</span>
-              <span className="text-pink-600">₹{totalPrice.toFixed(2)}</span>
+              <span className="text-pink-600">${totalPrice.toFixed(2)}</span>
             </div>
           </CardContent>
         </Card>

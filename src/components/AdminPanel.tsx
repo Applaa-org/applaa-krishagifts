@@ -11,11 +11,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { readInitialData, writeLocalData } from '@/lib/localDataHandler';
 import { Product } from '@/lib/types';
 
-interface AdminPanelProps {
-  onProductAdded: () => void;
-}
-
-export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
+export const AdminPanel: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
@@ -45,6 +41,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Simulate upload and get a URL
       const simulatedUrl = `https://fakeimg.pl/600x400?text=${encodeURIComponent(file.name)}`;
       setImageUrls([...imageUrls, simulatedUrl]);
       showSuccess(`Image "${file.name}" uploaded successfully!`);
@@ -72,19 +69,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
         isFeatured,
       };
 
+      // Add to local data
       const data = readInitialData();
       const newId = `prod-${Date.now()}`;
       data.products.push({ ...newProduct, id: newId, rating: 0, reviews: 0 });
       writeLocalData(data);
 
       showSuccess('Product added successfully!');
+      // Clear form
       setName('');
       setDescription('');
       setPrice('');
       setImageUrls(['']);
       setCategory('');
       setIsFeatured(false);
-      onProductAdded();
     } catch (err) {
       console.error('Error adding product:', err);
       showError('Failed to add product. Please try again.');
@@ -137,6 +135,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
               className="mt-1 focus:border-pink-300 focus:ring-pink-300"
             />
           </div>
+
+          {/* Dynamic Image URL Fields */}
           <div>
             <Label className="text-gray-700">Image URLs</Label>
             {imageUrls.map((url, index) => (
@@ -169,6 +169,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
               <Plus className="h-4 w-4 mr-2" /> Add More URL Field
             </Button>
           </div>
+
+          {/* Simulated Image Upload */}
           <div>
             <Label htmlFor="imageUpload" className="text-gray-700">Or Upload Image from System</Label>
             <div className="mt-1">
@@ -189,6 +191,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onProductAdded }) => {
               </Button>
             </div>
           </div>
+
           <div>
             <Label htmlFor="category" className="text-gray-700">Category</Label>
             <Select onValueChange={setCategory} value={category} required>

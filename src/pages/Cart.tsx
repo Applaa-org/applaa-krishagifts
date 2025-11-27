@@ -7,7 +7,7 @@ import { Trash2 } from 'lucide-react';
 import { showSuccess, showError } from '@/utils/toast';
 
 const Cart: React.FC = () => {
-  const { cart, removeFromCart, updateCartQuantity, currentUser } = useApp();
+  const { cart, removeFromCart, updateCartQuantity, currentUser } = useApp(); // Destructure currentUser
   const navigate = useNavigate();
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -28,7 +28,7 @@ const Cart: React.FC = () => {
       navigate({ to: '/login' });
     } else if (cart.length === 0) {
       showError('Your cart is empty. Please add items before checking out.');
-      navigate({ to: '/' });
+      navigate({ to: '/' }); // Redirect to home or product list
     }
     else {
       navigate({ to: '/checkout' });
@@ -69,7 +69,7 @@ const Cart: React.FC = () => {
               />
               <div>
                 <h3 className="font-semibold text-lg text-gray-800">{item.name}</h3>
-                <p className="text-pink-600 font-medium">₹{item.price.toFixed(2)}</p>
+                <p className="text-pink-600 font-medium">${item.price.toFixed(2)}</p>
               </div>
             </div>
 
@@ -82,7 +82,7 @@ const Cart: React.FC = () => {
                 className="w-20 text-center"
               />
               <p className="font-semibold text-gray-800 w-20 text-right">
-                ₹{(item.price * item.quantity).toFixed(2)}
+                ${(item.price * item.quantity).toFixed(2)}
               </p>
               <Button
                 variant="ghost"
@@ -103,7 +103,7 @@ const Cart: React.FC = () => {
           Total ({totalItems} items):
         </div>
         <div className="text-3xl font-bold text-pink-600">
-          ₹{totalPrice.toFixed(2)}
+          ${totalPrice.toFixed(2)}
         </div>
       </div>
 
